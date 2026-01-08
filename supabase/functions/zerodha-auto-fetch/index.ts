@@ -54,11 +54,13 @@ async function getAccessToken(): Promise<string> {
 
 // Get symbols from database
 async function getSymbolsFromDB(
-  limit = 250
+  limit = 1000,
+  exchange = "NSE"
 ): Promise<Array<{ symbol: string; instrument_token: string }>> {
   const { data, error } = await supabase
-    .from("symbols")
+    .from("zerodha_symbols")
     .select("symbol, instrument_token")
+    .eq("exchange", exchange)
     .limit(limit);
 
   if (error) throw new Error(`DB fetch error: ${error.message}`);
@@ -162,10 +164,10 @@ async function processAllSymbols() {
     const toDateStr = toDate.toISOString().split("T")[0];
 
     // Get all symbols
-    let symbols = await getSymbolsFromDB(250);
+    let symbols = await getSymbolsFromDB(1000, "NSE");
 
     if (!symbols || symbols.length === 0) {
-      throw new Error("No symbols found in database");
+      throw new Error("No symbols found in zerodha_symbols database");
     }
 
     console.log(`Processing ${symbols.length} symbols...`);
@@ -256,7 +258,7 @@ async function logExecution(result: any) {
       },
       config: {
         batchSize: 5,
-        maxSymbols: 250,
+        maxSymbols: 1000,
         interval: "5min",
         provider: "zerodha_kite",
       },
